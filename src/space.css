@@ -1,0 +1,24 @@
+/* Add to your global stylesheet (e.g. src/index.css), below the Tailwind directives.
+   Void background + nebula glows + a faint fixed starfield. */
+:root { color-scheme: dark; }
+html, body { background: #07060f; color: #ece8ff; }
+body {
+  background-image:
+    radial-gradient(60rem 40rem at 85% -10%, rgba(124, 92, 255, .22), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 110%, rgba(192, 38, 211, .14), transparent 60%);
+  background-attachment: fixed;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .75;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent 60%),
+    radial-gradient(1.5px 1.5px at 90px 120px, rgba(255,255,255,.85), transparent 60%),
+    radial-gradient(1px 1px at 60px 160px, rgba(196,181,253,.9), transparent 60%),
+    radial-gradient(1px 1px at 140px 40px, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 30px 90px, rgba(103,232,249,.7), transparent 60%);
+  background-size: 220px 220px, 170px 170px, 310px 310px, 260px 260px, 340px 340px;
+}
+@keyframes orbit { to { transform: rotate(360deg); } }
+.orbit { animation: orbit 14s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .orbit { animation: none; } }
+@media print { html, body { background: #fff; color: #000; } body::before { display: none; } }

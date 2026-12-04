@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+body { background: #f5f3ef; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, nav, label { user-select: none; -webkit-user-select: none; }
+
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in .22s ease-out; }
+.pop { animation: pop .18s ease-out; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Printing: only the receipt (80 mm paper) or a full-page sheet (.print-area, e.g. QR codes) is printed.
+   The app frame clips its contents on screen, so clipping is switched off while printing. */
+@media print {
+  html, body, #root, #root * { overflow: visible !important; }
+  #root .h-dvh { height: auto !important; }
+  body * { visibility: hidden; }
+  #receipt, #receipt *, .print-area, .print-area * { visibility: visible; }
+  #receipt { position: fixed; left: 0; top: 0; width: 80mm; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+}
