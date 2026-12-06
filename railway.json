@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "npx tsc -p tsconfig.server.json --noEmit"
+  },
+  "deploy": {
+    "startCommand": "npm run start:cloud",
+    "healthcheckPath": "/api/health",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}

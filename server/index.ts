@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
@@ -14,7 +15,8 @@ const app = express();
 app.disable("x-powered-by");
 // Set TRUST_PROXY=1 only when running behind a reverse proxy you control,
 // so the login rate limit uses the real client IP.
-if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+// Behind proxies (e.g. Vercel -> cloud host): TRUST_PROXY=true uses the client IP that the first proxy reports.
+if (process.env.TRUST_PROXY) app.set("trust proxy", process.env.TRUST_PROXY === "true" ? true : Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
 // Product photos travel as data URLs, so allow room for a few at once.
 app.use(express.json({ limit: "10mb" }));
 app.use(cookieParser());
@@ -28,8 +30,8 @@ app.use("/api/reports", requireAuth, requireRole("owner", "manager"), reports);
 app.use("/api", api);
 
 // In production, serve the built frontend from the same origin.
-if (process.env.NODE_ENV === "production") {
-  const dist = path.resolve(import.meta.dirname, "../dist");
+const dist = path.resolve(import.meta.dirname, "../dist");
+if (process.env.NODE_ENV === "production" && fs.existsSync(path.join(dist, "index.html"))) {
   app.use(express.static(dist));
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(dist, "index.html")));
 }
@@ -50,12 +52,14 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Server error" });
 });
 
-const port = Number(process.env.API_PORT ?? 3001);
+// Cloud hosts set PORT and need the server reachable from outside; locally it stays on this PC only.
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
+const host = process.env.HOST ?? (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
 await checkSchema();
 // After `npm run db:migrate` the newer features switch on by themselves (no restart needed).
 setInterval(() => { if (!schema.ops || !schema.floor) void checkSchema(true); }, 60_000).unref();
 startDailyBackups();
-const server = app.listen(port, "127.0.0.1", () => console.log(`POS API listening on http://127.0.0.1:${port}`));
+const server = app.listen(port, host, () => console.log(`POS API listening on http://${host}:${port}`));
 server.on("error", (e: NodeJS.ErrnoException) => {
   if (e.code === "EADDRINUSE") {
     // Usually an older "npm run dev" / "npm run dev:api" still running in another terminal. With "npm run dev"

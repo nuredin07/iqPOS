@@ -31,6 +31,23 @@ Log in exactly as before: enter the Business Code (`my-cafe`) once on the device
    The POS then starts by itself when Windows signs in, as one server on `http://localhost:3001` (app + API + backups). Don't run `npm run dev` at the same time.
 2. **QR codes:** on the QR codes page, set the address guests' phones can reach (this PC's network address or your website) before printing. `localhost` only works on this PC. For testing on phones with the dev server: `npm run dev:web -- --host`.
 
+### Putting it online (Vercel + Railway)
+
+The web pages go on **Vercel**; the API server and MySQL go on **Railway** (Vercel can't run a long-running server).
+Vercel forwards every `/api/...` request to Railway, so logins and cookies work exactly as on this PC.
+
+1. **Railway** (railway.com): New project → *Deploy from GitHub repo* (this project) → then *+ New → Database → MySQL*.
+   `railway.json` already sets the start command (`npm run start:cloud`) and the health check.
+2. **API variables** (Railway → your API service → Variables):
+   `MYSQL_URL=${{MySQL.MYSQL_URL}}`, `JWT_SECRET` and `PIN_ENCRYPTION_KEY` (copy both from this PC's `.env`),
+   `TRUST_PROXY=true`, `BACKUP_DISABLE=1`. Then *Settings → Networking → Generate Domain* and copy the address.
+3. **Copy your data** from this PC: `npm run db:cloud-setup` and paste the MySQL service's **MYSQL_PUBLIC_URL** when asked.
+   It backs up this PC, creates the tables in the cloud and copies every row, then checks the counts. It refuses a database that already has POS tables.
+4. **Vercel**: in `vercel.json` replace `YOUR-API-ADDRESS.up.railway.app` with the Railway address, push, and Vercel redeploys.
+   Do the same in the admin panel's `vercel.json`.
+5. From then on the cloud database is the real one: stop using `npm run dev` / `npm start` on this PC for the café, or the two databases drift apart.
+   Turn on backups for the MySQL volume in Railway.
+
 ### Your data is safe
 
 - **Nothing is lost when the network or server drops.** Every change waits in a local outbox (it survives a reload) and is retried until MySQL has it. The side menu shows "All changes saved", "Saving…", or how many changes are waiting and why.
