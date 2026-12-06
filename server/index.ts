@@ -1,3 +1,4 @@
+import "./env.ts";
 import fs from "node:fs";
 import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";

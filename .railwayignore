@@ -1,0 +1,9 @@
+supabase/
+.agents/
+.claude/
+.vscode/
+scripts/migration/
+backups/
+.env
+.env.*
+!.env.example
