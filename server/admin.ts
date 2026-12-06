@@ -115,20 +115,31 @@ admin.post("/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
-/** Every route below requires a valid admin session whose account still exists with the same password. */
-admin.use((req: Request, res: Response, next: NextFunction) => {
+/** The signed-in admin account: a valid session whose account still exists with the same password, else null. */
+async function sessionAccount(req: Request) {
   const token = req.cookies?.[COOKIE];
   let claims: Claims | null = null;
   try {
     claims = token ? (jwt.verify(token, secret(), { audience: AUDIENCE }) as Claims) : null;
   } catch { /* invalid or expired */ }
-  if (!claims?.admin || !claims.aid) {
-    res.status(401).json({ error: "Admin sign-in required" });
-    return;
-  }
-  findAccount(claims.aid)
+  if (!claims?.admin || !claims.aid) return null;
+  const account = await findAccount(claims.aid);
+  return account && claims.pv === passwordVersion(account.password_hash) ? account : null;
+}
+
+/** "Am I signed in?" — answered with ok: false instead of a 401, so opening the login page logs no error. */
+admin.get("/session", wrap(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const account = await sessionAccount(req);
+  if (!account) return res.json({ ok: false });
+  res.json({ ok: true, email: account.email, pinReveal: await pinRevealEnabled() });
+}));
+
+/** Every route below requires a signed-in admin. */
+admin.use((req: Request, res: Response, next: NextFunction) => {
+  sessionAccount(req)
     .then((account) => {
-      if (!account || claims.pv !== passwordVersion(account.password_hash)) {
+      if (!account) {
         res.status(401).json({ error: "Admin sign-in required" });
         return;
       }
@@ -138,10 +149,6 @@ admin.use((req: Request, res: Response, next: NextFunction) => {
     })
     .catch(next);
 });
-
-admin.get("/session", wrap(async (_req, res) => {
-  res.json({ ok: true, email: (res.locals.account as Account).email, pinReveal: await pinRevealEnabled() });
-}));
 
 admin.patch("/account/password", wrap(async (req, res) => {
   const account = res.locals.account as Account;
