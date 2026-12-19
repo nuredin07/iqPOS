@@ -948,11 +948,12 @@ export const orderLabel = (s: State, o: Order) =>
     : `Takeaway #${o.no}`;
 
 /**
- * Name of the waiter an open order belongs to, when the signed-in person may not work on it:
- * waiters only open their own tables. Managers, owners and QR orders with no waiter are open to everyone.
+ * Name of the person an open order belongs to, when the signed-in person may not open it: a table belongs
+ * to whoever opened its order. Only the owner may open everyone's tables; a QR order nobody has worked on
+ * yet is open to all, and the first staff member who adds to it takes it.
  */
 export const servedByOther = (s: State, o: Order | undefined, who: { id: string; role: Role } | null | undefined) =>
-  o && who && who.role === "waiter" && o.by !== "qr" && o.by !== who.id ? staffName(s, o.by) : null;
+  o && who && who.role !== "owner" && o.by !== "qr" && o.by !== who.id ? staffName(s, o.by) : null;
 
 export const staffName = (s: State, id: string) =>
   s.staff.find((x) => x.id === id)?.name ??
@@ -1068,7 +1069,7 @@ export function addItems(
       return {
         ...s,
         orders: s.orders.map((o) =>
-          o.id === id ? { ...o, items: [...o.items, ...items] } : o
+          o.id === id ? { ...o, by: o.by === "qr" ? by : o.by, items: [...o.items, ...items] } : o
         ),
       };
     }

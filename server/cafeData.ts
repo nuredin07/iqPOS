@@ -196,11 +196,8 @@ export async function saveOrder(cafeId: string, id: string, body: unknown, actor
     const [[ex]] = await conn.query<RowDataPacket[]>(
       "SELECT status, table_id, order_no, discount_type, discount_value, bill_requested, created_by, created_at, paid_at FROM orders WHERE id = ? FOR UPDATE", [id]);
 
-    /* --- Ownership: a waiter may only work on their own orders (QR orders with no waiter are open to all) --- */
-    if (ex && actor.role === "waiter" && ex.created_by && String(ex.created_by) !== actor.id) {
-      const [[w]] = await conn.query<RowDataPacket[]>("SELECT name FROM cafe_staff WHERE cafe_id = ? AND auth_user_id = ?", [cafeId, ex.created_by]);
-      throw new HttpError(403, `This table is served by ${w?.name ?? "another waiter"}. Only they or a manager can change it.`);
-    }
+    /* --- Ownership: only the person who opened an order may work on it (the owner and the admin panel excepted) --- */
+    await assertOrderOwner(conn, cafeId, ex?.created_by, actor);
 
     /* --- Status --- */
     if (ex) {
@@ -340,7 +337,8 @@ export async function saveOrder(cafeId: string, id: string, body: unknown, actor
     }
     // The bill flag is only ever switched on, so a stale copy must not switch it off.
     const billRequested = bool(o.bill_requested) || (ex?.bill_requested ? 1 : 0);
-    const createdBy = ex ? ex.created_by : o.created_by == null ? null : actor.role === "admin" ? str(o.created_by, "created_by", true) : actor.id;
+    // A QR order belongs to the first staff member who works on it.
+    const createdBy = ex ? (ex.created_by ?? (actor.role === "admin" ? null : actor.id)) : o.created_by == null ? null : actor.role === "admin" ? str(o.created_by, "created_by", true) : actor.id;
 
     await upsert(conn, "orders",
       ["id", "cafe_id", "table_id", "order_type", "status", "subtotal", "discount_type", "discount_value", "total",
@@ -382,12 +380,23 @@ export async function saveOrder(cafeId: string, id: string, body: unknown, actor
   });
 }
 
+/**
+ * Only the staff member who opened an order (created_by) may change it. The owner and the admin panel may
+ * change any order; QR orders nobody has worked on yet (created_by NULL) are open to all staff.
+ */
+async function assertOrderOwner(conn: PoolConnection, cafeId: string, createdBy: unknown, actor: Actor) {
+  if (actor.role === "owner" || actor.role === "admin" || !createdBy || String(createdBy) === actor.id) return;
+  const [[w]] = await conn.query<RowDataPacket[]>("SELECT name FROM cafe_staff WHERE cafe_id = ? AND auth_user_id = ?", [cafeId, createdBy]);
+  throw new HttpError(403, `This table is served by ${w?.name ?? "someone else"}. Only they or the owner can open it.`);
+}
+
 /** Deletes an order (used when merging two bills). Managers/owners only; the history keeps a record. */
 export async function deleteOrder(cafeId: string, id: string, actor: Actor) {
   if (!isManager(actor)) throw new HttpError(403, "Only a manager or owner can merge or delete orders");
   await inTransaction(async (conn) => {
-    const [[o]] = await conn.query<RowDataPacket[]>("SELECT order_no, total, status FROM orders WHERE id = ? AND cafe_id = ? FOR UPDATE", [id, cafeId]);
+    const [[o]] = await conn.query<RowDataPacket[]>("SELECT order_no, total, status, created_by FROM orders WHERE id = ? AND cafe_id = ? FOR UPDATE", [id, cafeId]);
     if (!o) return;
+    await assertOrderOwner(conn, cafeId, o.created_by, actor);
     const [items] = await conn.query<RowDataPacket[]>("SELECT COUNT(*) AS n FROM order_items WHERE order_id = ?", [id]);
     await logEvent(conn, cafeId, id, o.order_no, actor, "deleted", { total: Number(o.total), status: o.status, items: Number(items[0].n), note: "merged into another order or deleted" });
     // order_items and payments are removed by ON DELETE CASCADE.

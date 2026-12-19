@@ -204,9 +204,9 @@ try {
   const w2s = (await call("POST", "/auth/pin", { body: { cafeSlug: slug, pin: "6666" } })).cookie;
   const stolen = await call("PUT", `/orders/${oid}`, { cookie: w2s, body: { order: order(), items: [L, C, item(crypto.randomUUID(), "Test Cake", 100, 1)], payments: [] } });
   check("another waiter can't change this waiter's table -> 403 naming the waiter", stolen.status === 403 && /Test waiter/.test(stolen.data.error), JSON.stringify(stolen.data));
-  check("void an unpaid item (removed child row)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.manager,
+  check("void an unpaid item (removed child row)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.owner,
     body: { order: order({ subtotal: 360, total: 360 }), items: [L], payments: [] } })).status === 200);
-  check("apply 10% discount + bill requested", (await call("PUT", `/orders/${oid}`, { cookie: sessions.manager,
+  check("apply 10% discount + bill requested", (await call("PUT", `/orders/${oid}`, { cookie: sessions.owner,
     body: { order: order({ subtotal: 360, discount_type: "pct", discount_value: 10, total: 324, bill_requested: true }), items: [L], payments: [] } })).status === 200);
   const pA = { id: pay1, payment_method: "card", amount: 124, status: "completed", created_by: users.waiter, created_at: new Date().toISOString(), reason: null };
   check("split payment (card 124)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.waiter,
@@ -217,7 +217,7 @@ try {
   check("final cash payment closes order", (await call("PUT", `/orders/${oid}`, { cookie: sessions.waiter,
     body: { order: paidOrder, items: [{ ...L, is_paid: true }], payments: [pA, pB] } })).status === 200);
   const rf = { id: ref1, payment_method: "cash", amount: 50, status: "refunded", created_by: users.manager, created_at: new Date().toISOString(), reason: "Cold coffee" };
-  check("manager refund (stored as refunded payment)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.manager,
+  check("owner refund (stored as refunded payment)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.owner,
     body: { order: paidOrder, items: [{ ...L, is_paid: true }], payments: [pA, pB, rf] } })).status === 200);
 
   const tk = crypto.randomUUID();
@@ -233,7 +233,7 @@ try {
     body: { order: { ...order(), id: dup, order_no: 1 }, items: [], payments: [] } })).status === 200);
   const [[dupRow]] = await db.query("SELECT order_no FROM orders WHERE id = ?", [dup]);
   check("renumbered to 4", Number(dupRow.order_no) === 4, JSON.stringify(dupRow));
-  await call("DELETE", `/orders/${dup}`, { cookie: sessions.manager });
+  await call("DELETE", `/orders/${dup}`, { cookie: sessions.owner });
 
   const all = (await call("GET", "/orders", { cookie: sessions.waiter })).data;
   const o = all.orders.find((x) => x.id === oid);
@@ -251,7 +251,8 @@ try {
 
   check("move order to another table", (await call("PUT", `/orders/${qr}`, { cookie: sessions.waiter,
     body: { order: { ...order(), id: qr, order_type: "qr", created_by: null, order_no: 3, subtotal: 100, total: 100, table_id: t2 }, items: [], payments: [], removed_items: [], removed_payments: [] } })).status === 200);
-  check("delete order (merge) cascades items & payments", (await call("DELETE", `/orders/${oid}`, { cookie: sessions.manager })).status === 200);
+  check("a manager can't delete another person's order -> 403", (await call("DELETE", `/orders/${oid}`, { cookie: sessions.manager })).status === 403);
+  check("delete order (merge) cascades items & payments", (await call("DELETE", `/orders/${oid}`, { cookie: sessions.owner })).status === 200);
   const [[left]] = await db.query("SELECT (SELECT COUNT(*) FROM order_items WHERE order_id=?) i, (SELECT COUNT(*) FROM payments WHERE order_id=?) p", [oid, oid]);
   check("no orphaned items/payments after delete", Number(left.i) === 0 && Number(left.p) === 0);
 
@@ -277,7 +278,8 @@ try {
   check("waiter can't cancel -> 403", (await put("waiter", { order: ro({ status: "cancelled" }), items: [latte(ri1, 1), latte(ri3, 1), cake] })).status === 403);
   check("can't be marked paid without enough payments -> 409", (await put("waiter", { order: ro({ status: "paid", paid_at: new Date().toISOString() }), items: [latte(ri1, 1), latte(ri3, 1), cake] })).status === 409);
   check("waiter can't delete or merge an order -> 403", (await call("DELETE", `/orders/${rid}`, { cookie: sessions.waiter })).status === 403);
-  check("manager removes an item and gives 10%", (await put("manager", { order: ro({ discount_type: "pct", discount_value: 10 }), items: [latte(ri1, 1), latte(ri3, 1)], removed_items: [ri2] })).status === 200
+  check("a manager can't open a waiter's table -> 403", (await put("manager", { order: ro({ discount_type: "pct", discount_value: 10 }), items: [latte(ri1, 1), latte(ri3, 1)], removed_items: [ri2] })).status === 403);
+  check("the owner removes an item and gives 10%", (await put("owner", { order: ro({ discount_type: "pct", discount_value: 10 }), items: [latte(ri1, 1), latte(ri3, 1)], removed_items: [ri2] })).status === 200
     && (await sumsOf(rid)) === "360/324");
   const rp = { id: crypto.randomUUID(), payment_method: "cash", amount: 324, status: "completed", created_by: users.waiter, created_at: new Date().toISOString(), reason: null, tendered: 500 };
   check("waiter takes the cash payment and closes the order", (await put("waiter", { order: ro({ status: "paid", paid_at: new Date().toISOString(), discount_type: "pct", discount_value: 10 }),
@@ -303,7 +305,7 @@ try {
     const ev = await call("GET", `/orders/${rid}/events`, { cookie: sessions.manager });
     const types = (ev.data ?? []).map((e) => e.type);
     check("history: opened, removed item, discount — with who did it", ev.status === 200 && types.includes("created") && types.includes("items_removed") && types.includes("discount")
-      && ev.data.find((e) => e.type === "items_removed").actor_name === "Test manager", JSON.stringify(ev.data));
+      && ev.data.find((e) => e.type === "items_removed").actor_name === "Test owner", JSON.stringify(ev.data));
     check("waiter can't read the history -> 403", (await call("GET", `/orders/${rid}/events`, { cookie: sessions.waiter })).status === 403);
     const close = await call("POST", "/reports/close", { cookie: sessions.manager, body: { business_date: new Date().toISOString().slice(0, 10), from: dayFrom, to: dayTo, counted_cash: 300, note: "test", tz: 0 } });
     check("close the day: expected vs counted cash stored", close.status === 201 && close.data.counted === 300 && typeof close.data.difference === "number", JSON.stringify(close.data));
@@ -447,7 +449,10 @@ try {
     && (await sums(qo.id)) === "500/500" && qo.bill_requested === true, JSON.stringify(qo));
   check("a waiter can't remove a guest's item -> 403", (await call("PUT", `/orders/${qo.id}`, { cookie: sessions.waiter,
     body: { order: staleOrder, items: [], payments: [], removed_items: [qi.find((x) => x.modifiers === "Large").id], removed_payments: [] } })).status === 403);
-  check("a manager removes one item explicitly", (await call("PUT", `/orders/${qo.id}`, { cookie: sessions.manager,
+  check("the QR order now belongs to the waiter who worked on it", staff.orders.find((x) => x.id === qo.id).created_by === users.waiter);
+  check("so a manager can't change it -> 403", (await call("PUT", `/orders/${qo.id}`, { cookie: sessions.manager,
+    body: { order: staleOrder, items: [], payments: [], removed_items: [qi.find((x) => x.modifiers === "Large").id], removed_payments: [] } })).status === 403);
+  check("the owner removes one item explicitly", (await call("PUT", `/orders/${qo.id}`, { cookie: sessions.owner,
     body: { order: staleOrder, items: [], payments: [], removed_items: [qi.find((x) => x.modifiers === "Large").id], removed_payments: [] } })).status === 200);
   staff = (await call("GET", "/orders", { cookie: sessions.waiter })).data;
   check("only that item was removed", staff.items.filter((x) => x.order_id === qo.id).length === 1 && (await sums(qo.id)) === "140/140");
