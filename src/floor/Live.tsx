@@ -53,11 +53,15 @@ export function LiveCanvas({ section, sectionKey, items, info, selectedId, onPic
         <FloorDefs />
         <g data-world transform={`translate(${vp.view.x} ${vp.view.y}) scale(${vp.view.k})`}>
           <FloorBase section={section} grid={grid} />
-          {sorted.map(it => (
-            <g key={it.id} data-table={it.kind === "table" ? it.id : undefined} style={{ cursor: it.kind === "table" ? "pointer" : undefined }}>
-              <ItemShape it={it} floor={section.floor_color} info={it.kind === "table" ? info(it) : undefined} />
-            </g>
-          ))}
+          {sorted.map(it => {
+            const ti = it.kind === "table" ? info(it) : undefined
+            const tappable = it.kind === "table" && !ti?.locked
+            return (
+              <g key={it.id} data-table={tappable ? it.id : undefined} style={{ cursor: tappable ? "pointer" : ti?.locked ? "not-allowed" : undefined }}>
+                <ItemShape it={it} floor={section.floor_color} info={ti} />
+              </g>
+            )
+          })}
           {sb && (
             <rect data-ui x={sb.minX - 8} y={sb.minY - 8} width={sb.maxX - sb.minX + 16} height={sb.maxY - sb.minY + 16} rx={18}
               fill="none" stroke="#1c1917" strokeWidth={2.5 / vp.view.k} strokeDasharray={`${8 / vp.view.k} ${6 / vp.view.k}`} />

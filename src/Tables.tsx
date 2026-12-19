@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { AlertTriangle, LayoutGrid, List, Loader2, Map as MapIcon, PencilRuler, Pencil, Plus, Trash2, X } from "lucide-react"
 import { ApiError } from "./utils/api"
@@ -69,8 +69,7 @@ export default function Tables() {
     const t = id ? s.tables.find(x => x.id === id) : undefined
     if (!t) return
     if (t.disabled) { setBusyMsg(`${t.name} is switched off. The owner can turn it back on in Design.`); return }
-    const other = servedByOther(s, openOrderOf(s, t.id), me)
-    if (other) { setBusyMsg(`${t.name} is served by ${other}. Only ${other} or a manager can open it.`); return }
+    if (servedByOther(s, openOrderOf(s, t.id), me)) return // another waiter's table
     nav(`/pos?table=${encodeURIComponent(t.id)}`)
   }
 
@@ -210,14 +209,14 @@ export default function Tables() {
               return (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                   {list.map(t => {
-                    const st = tableStatus(s, t), o = openOrderOf(s, t.id)
+                    const st = tableStatus(s, t), o = openOrderOf(s, t.id), lockedBy = servedByOther(s, o, me)
                     return (
-                      <div key={t.id} role="button" tabIndex={0} onClick={() => openTable(t.id)} onKeyDown={e => e.key === "Enter" && openTable(t.id)}
-                        className={`cursor-pointer space-y-2 rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md border-stone-900/10`}
+                      <div key={t.id} {...(lockedBy ? { "aria-disabled": true } : { role: "button", tabIndex: 0, onClick: () => openTable(t.id), onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && openTable(t.id) })}
+                        className={`space-y-2 rounded-2xl border bg-white p-4 shadow-sm transition border-stone-900/10 ${lockedBy ? "cursor-not-allowed opacity-50 grayscale" : "cursor-pointer hover:-translate-y-0.5 hover:shadow-md"}`}
                         style={{ borderLeft: `4px solid ${STATUS[st].color}` }}>
                         <div className="flex items-center justify-between"><b className="text-stone-900">{t.name}</b><span className="text-xs text-stone-700">{t.seats} seats</span></div>
                         <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold" style={{ background: STATUS[st].soft, color: STATUS[st].color }}>{STATUS[st].label}</span>
-                        {o && <p className="text-sm text-stone-700"><span className="font-semibold text-stone-900">{money(total(o))}</span> · {minutesSince(o.createdAt, now)} min<br /><span className="text-stone-700">{staffName(s, o.by)}</span></p>}
+                        {o && <p className="text-sm text-stone-700"><span className="font-semibold text-stone-900">{money(total(o))}</span> · {minutesSince(o.createdAt, now)} min<br /><span className="text-stone-700">{lockedBy ? `🔒 Served by ${lockedBy}` : staffName(s, o.by)}</span></p>}
                       </div>
                     )
                   })}

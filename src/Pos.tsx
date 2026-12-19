@@ -143,7 +143,10 @@ export default function Pos() {
         <div className="flex items-center gap-2">
           <select className={`${input} min-w-0 flex-1 font-semibold`} value={sel} onChange={e => change(e.target.value)}>
             <option value="new">New takeaway</option>
-            {s.tables.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {s.tables.map(t => {
+              const by = servedByOther(s, s.orders.find(o => o.status === "open" && o.tableId === t.id), me)
+              return <option key={t.id} value={t.id} disabled={!!by}>{by ? `${t.name} · 🔒 ${by}` : t.name}</option>
+            })}
             {takeaways.map(o => <option key={o.id} value={o.id}>Takeaway #{o.no}</option>)}
           </select>
           {status && (

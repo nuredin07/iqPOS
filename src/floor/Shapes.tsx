@@ -57,7 +57,8 @@ export function FloorBase({ section, grid }: { section: SectionLook; grid: boole
   )
 }
 
-export type TableInfo = { status?: TableStatus; line?: string; dim?: boolean }
+/** `locked`: another waiter serves this table, so it is greyed out and can't be tapped. */
+export type TableInfo = { status?: TableStatus; line?: string; dim?: boolean; locked?: string }
 
 function TableGlyph({ it, info }: { it: Item; info?: TableInfo }) {
   const st = info?.status ? STATUS[info.status] : null
@@ -68,7 +69,7 @@ function TableGlyph({ it, info }: { it: Item; info?: TableInfo }) {
     : <rect x={-it.w / 2 - pad} y={-it.h / 2 - pad} width={it.w + pad * 2} height={it.h + pad * 2} rx={r + pad} {...props} />
   const fs = Math.max(11, Math.min(22, Math.min(it.w, it.h) * 0.22))
   return (
-    <g opacity={info?.dim ? 0.28 : it.disabled ? 0.55 : 1}>
+    <g opacity={info?.dim ? 0.28 : it.disabled || info?.locked ? 0.45 : 1}>
       {chairSpots(it).map((c, i) => (
         <g key={i} transform={`translate(${c.x} ${c.y}) rotate(${c.a})`} filter="url(#fp-soft)">
           <rect x={-CHAIR_W / 2} y={-CHAIR_D / 2} width={CHAIR_W} height={CHAIR_D} rx={8}
