@@ -7,6 +7,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from "react-router-dom"
 import {
   Armchair,
@@ -29,6 +30,7 @@ import Login from "./Login"
 import Tables from "./Tables"
 import Pos from "./Pos"
 import QrAlerts, { SoundToggle } from "./QrAlerts"
+import { takeAfterLogin } from "./afterLogin"
 // Less-used screens load on first visit, so the POS starts faster on tablets.
 const Menu = lazy(() => import("./Menu"))
 const Orders = lazy(() => import("./orders"))
@@ -176,6 +178,7 @@ function SyncStatus() {
 function Shell() {
   const me = useMe()
   const { pathname } = useLocation()
+  const nav = useNavigate()
 
   const lockMin = useSyncExternalStore(subscribeLock, autoLockMinutes)
   const meId = me?.id
@@ -216,11 +219,20 @@ function Shell() {
     }
   }, [signedIn])
 
-  if (!me) return <Login />
+  // Signed in after tapping a QR alert on the locked screen: go straight to that table.
+  useEffect(() => {
+    if (!meId) return
+    const to = takeAfterLogin()
+    if (to) nav(to, { replace: true })
+  }, [meId, nav])
+
+  // Alerts stay mounted (same position) through Lock and login, so they keep ringing on the PIN screen.
+  if (!me) return <><Login /><QrAlerts signedIn={false} /></>
 
   return (
     // A fixed frame exactly the height of the screen: full-screen pages (Tables, POS, Menu) fill the space
     // left and never make the window scroll; longer pages scroll inside <main> only.
+    <>
     <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] text-stone-900 md:flex-row">
       <nav className="relative flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#0d0a1f] bg-[radial-gradient(120%_50%_at_0%_0%,rgba(139,92,246,.22),transparent_60%),radial-gradient(100%_40%_at_100%_100%,rgba(217,70,239,.12),transparent_60%)] p-2 text-violet-100 md:w-64 md:flex-col md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r md:p-3 lg:w-72">
         {/* Brand header */}
@@ -303,8 +315,9 @@ function Shell() {
           </Suspense>
         </div>
       </main>
-      <QrAlerts />
     </div>
+    <QrAlerts signedIn />
+    </>
   )
 }
 

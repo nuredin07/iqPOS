@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { Router, type NextFunction, type Request, type Response } from "express";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { pool, schema } from "./db.ts";
-import { requireAuth, requireRole } from "./auth.ts";
+import { deviceCafe, requireAuth, requireRole } from "./auth.ts";
 import { qrEventsSince } from "./qrFeed.ts";
 import { createStaff, deleteStaff, listStaff, updateStaff } from "./staff.ts";
 import {
@@ -117,13 +117,19 @@ api.get("/health", wrap(async (_req, res) => {
   res.json({ ok: true, database: "mysql", version: r.version });
 }));
 
-api.use(requireAuth);
-
-/** What QR guests did since `since` (new orders, bill requests): the POS rings for these. */
+/**
+ * What QR guests did since `since` (new orders, bill requests): the POS rings for these, also while the
+ * screen is locked. Signed in or not, the device cookie from the last login says which café it is.
+ */
 api.get("/qr-activity", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const cafeId = deviceCafe(req);
+  if (!cafeId) return res.json({ ok: false, seq: 0, events: [] });
   const since = req.query.since === undefined ? undefined : Number(req.query.since);
-  res.json(qrEventsSince(cafe(req), since));
+  res.json({ ok: true, ...qrEventsSince(cafeId, since) });
 });
+
+api.use(requireAuth);
 
 api.get("/auth/session", wrap(async (req, res) => {
   const s = req.session!;

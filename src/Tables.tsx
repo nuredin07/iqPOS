@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { AlertTriangle, LayoutGrid, List, Loader2, Map as MapIcon, PencilRuler, Pencil, Plus, Trash2, X } from "lucide-react"
 import { ApiError } from "./utils/api"
 import {
-  money, openOrderOf, reloadTables, staffName, tableStatus, total, useMe, useStore, type TableStatus,
+  money, openOrderOf, reloadTables, servedByOther, staffName, tableStatus, total, useMe, useStore, type TableStatus,
 } from "./store"
 import { createSection, deleteSection, loadFloor, renameSection, type FloorData } from "./floor/api"
 import Editor from "./floor/Editor"
@@ -69,6 +69,8 @@ export default function Tables() {
     const t = id ? s.tables.find(x => x.id === id) : undefined
     if (!t) return
     if (t.disabled) { setBusyMsg(`${t.name} is switched off. The owner can turn it back on in Design.`); return }
+    const other = servedByOther(s, openOrderOf(s, t.id), me)
+    if (other) { setBusyMsg(`${t.name} is served by ${other}. Only ${other} or a manager can open it.`); return }
     nav(`/pos?table=${encodeURIComponent(t.id)}`)
   }
 

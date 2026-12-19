@@ -3,7 +3,7 @@ import { flushSync } from "react-dom"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
   ArrowRightLeft, Ban, CalendarClock, CalendarX, Check, Clock, Minus, Percent, Plus, Printer, Receipt,
-  Search, Split, Trash2, Wallet, X,
+  Lock, Search, Split, Trash2, Wallet, X,
 } from "lucide-react"
 import Picker from "./Picker"
 import { ProductImage } from "./image"
@@ -13,7 +13,7 @@ import { PayDialog } from "./PayDialog"
 import { MovePicker } from "./MovePicker"
 import {
   addItems, addLine, balance, cancelOrder, discountOf, groupsOf, lineTotal, money, moveOrder,
-  pay, requestBill, setDiscount, setReserved, shareOf, splitItem, staffName, subtotal, tableStatus, total, useMe, useStore, voidItem,
+  pay, requestBill, servedByOther, setDiscount, setReserved, shareOf, splitItem, staffName, subtotal, tableStatus, total, useMe, useStore, voidItem,
   type Line, type Product,
 } from "./store"
 import { STATUS } from "./floor/model"
@@ -315,6 +315,19 @@ export default function Pos() {
     </section>
   )
 
+  const servedBy = servedByOther(s, order, me)
+  if (servedBy) return (
+    <div className="grid flex-1 place-items-center p-6">
+      <div className="pop w-full max-w-sm rounded-3xl border border-white/10 bg-[#110e24]/90 p-6 text-center text-violet-50 shadow-[0_0_60px_-20px_rgba(139,92,246,.6)]">
+        <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-[0_0_20px_-4px_rgba(168,85,247,.9)]">
+          <Lock className="size-6 text-white" />
+        </span>
+        <h2 className="text-lg font-bold text-white">{table?.name ?? "This order"} is served by {servedBy}</h2>
+        <p className="mt-1.5 text-sm text-violet-100">Only {servedBy} or a manager can open this table.</p>
+        <button className={`${btn} mt-5 h-11 w-full rounded-2xl`} onClick={() => nav("/")}>Back to tables</button>
+      </div>
+    </div>
+  )
 
   return (
     <div className="flex flex-col gap-3 text-violet-50 md:min-h-0 md:flex-1 md:flex-row">

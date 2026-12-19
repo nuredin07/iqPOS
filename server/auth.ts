@@ -17,6 +17,9 @@ declare module "express-serve-static-core" {
 }
 
 const COOKIE = "pos_session";
+/** Long-lived, survives Lock: tells the server which café this device belongs to (for QR alerts only). */
+const DEVICE_COOKIE = "pos_device";
+const DEVICE_DAYS = 180;
 const SESSION_HOURS = 12;
 const MAX_ATTEMPTS = 5;
 const WINDOW_SECONDS = 300;
@@ -121,9 +124,29 @@ export async function pinLogin(req: Request, res: Response) {
     secure: process.env.NODE_ENV === "production",
     path: "/api",
   });
+  res.cookie(DEVICE_COOKIE, jwt.sign({ device: true, cafeId: session.cafeId }, secret(), { expiresIn: `${DEVICE_DAYS}d` }), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    path: "/api",
+    maxAge: DEVICE_DAYS * 86_400_000,
+  });
   res.set("Cache-Control", "no-store");
   const [cafe] = await pool.query<RowDataPacket[]>("SELECT name FROM cafes WHERE id = ?", [session.cafeId]);
   return res.json({ userId: session.userId, cafeId: session.cafeId, cafeName: cafe[0]?.name ?? null, staffName: session.name, role: session.role });
+}
+
+/** Café of this device: from the staff session, or (while locked) from the device cookie set at the last login. */
+export function deviceCafe(req: Request): string | null {
+  for (const name of [COOKIE, DEVICE_COOKIE]) {
+    const token = req.cookies?.[name];
+    if (!token) continue;
+    try {
+      const c = jwt.verify(token, secret()) as { cafeId?: string };
+      if (c.cafeId) return c.cafeId;
+    } catch { /* expired or invalid: try the next one */ }
+  }
+  return null;
 }
 
 export function logout(_req: Request, res: Response) {

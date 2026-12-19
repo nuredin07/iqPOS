@@ -947,6 +947,13 @@ export const orderLabel = (s: State, o: Order) =>
     ? s.tables.find((t) => t.id === o.tableId)?.name ?? "Table"
     : `Takeaway #${o.no}`;
 
+/**
+ * Name of the waiter an open order belongs to, when the signed-in person may not work on it:
+ * waiters only open their own tables. Managers, owners and QR orders with no waiter are open to everyone.
+ */
+export const servedByOther = (s: State, o: Order | undefined, who: { id: string; role: Role } | null | undefined) =>
+  o && who && who.role === "waiter" && o.by !== "qr" && o.by !== who.id ? staffName(s, o.by) : null;
+
 export const staffName = (s: State, id: string) =>
   s.staff.find((x) => x.id === id)?.name ??
   (authenticatedStaff?.id === id ? authenticatedStaff.name : undefined) ??

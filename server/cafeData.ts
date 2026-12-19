@@ -196,6 +196,12 @@ export async function saveOrder(cafeId: string, id: string, body: unknown, actor
     const [[ex]] = await conn.query<RowDataPacket[]>(
       "SELECT status, table_id, order_no, discount_type, discount_value, bill_requested, created_by, created_at, paid_at FROM orders WHERE id = ? FOR UPDATE", [id]);
 
+    /* --- Ownership: a waiter may only work on their own orders (QR orders with no waiter are open to all) --- */
+    if (ex && actor.role === "waiter" && ex.created_by && String(ex.created_by) !== actor.id) {
+      const [[w]] = await conn.query<RowDataPacket[]>("SELECT name FROM cafe_staff WHERE cafe_id = ? AND auth_user_id = ?", [cafeId, ex.created_by]);
+      throw new HttpError(403, `This table is served by ${w?.name ?? "another waiter"}. Only they or a manager can change it.`);
+    }
+
     /* --- Status --- */
     if (ex) {
       if (ex.status === "cancelled" && status !== "cancelled") throw new HttpError(409, "This order was cancelled and can't be changed");

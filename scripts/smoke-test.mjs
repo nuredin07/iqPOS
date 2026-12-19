@@ -24,7 +24,8 @@ async function call(method, path, { body, cookie } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  return { status: res.status, data, cookie: res.headers.get("set-cookie")?.split(";")[0] };
+  const all = res.headers.getSetCookie().map((c) => c.split(";")[0]);
+  return { status: res.status, data, cookie: all.find((c) => c.startsWith("pos_session=")) ?? all[0], device: all.find((c) => c.startsWith("pos_device=")) };
 }
 
 /* ---------- Fixture: test café ---------- */
@@ -73,6 +74,7 @@ try {
   for (const role of ["waiter", "manager", "owner"]) {
     const r = await call("POST", "/auth/pin", { body: { cafeSlug: slug, pin: pins[role] } });
     sessions[role] = r.cookie;
+    if (role === "waiter") sessions.device = r.device;
     check(`${role} PIN login`, r.status === 200 && r.data.role === role && r.data.cafeId === cafeId && r.data.userId === users[role], JSON.stringify(r.data));
   }
   if (!sessions.owner || !sessions.manager || !sessions.waiter) throw new Error("PIN login failed — cannot continue (check server log)");
@@ -196,6 +198,12 @@ try {
 
   check("waiter creates dine-in order with items", (await call("PUT", `/orders/${oid}`, { cookie: sessions.waiter,
     body: { order: order(), items: [L, C], payments: [] } })).status === 200);
+  const w2 = await call("POST", "/staff", { cookie: sessions.owner, body: { name: "Second Waiter", role: "waiter", pin: "6666" } });
+  if (w2.data.id) extraUsers.push(w2.data.id);
+  await resetAttempts();
+  const w2s = (await call("POST", "/auth/pin", { body: { cafeSlug: slug, pin: "6666" } })).cookie;
+  const stolen = await call("PUT", `/orders/${oid}`, { cookie: w2s, body: { order: order(), items: [L, C, item(crypto.randomUUID(), "Test Cake", 100, 1)], payments: [] } });
+  check("another waiter can't change this waiter's table -> 403 naming the waiter", stolen.status === 403 && /Test waiter/.test(stolen.data.error), JSON.stringify(stolen.data));
   check("void an unpaid item (removed child row)", (await call("PUT", `/orders/${oid}`, { cookie: sessions.manager,
     body: { order: order({ subtotal: 360, total: 360 }), items: [L], payments: [] } })).status === 200);
   check("apply 10% discount + bill requested", (await call("PUT", `/orders/${oid}`, { cookie: sessions.manager,
@@ -423,7 +431,10 @@ try {
   const feed1 = (await call("GET", `/qr-activity?since=${feed0.seq}`, { cookie: sessions.waiter })).data;
   check("QR alert feed: new order, more items and bill request, in order", feed1.events.map((e) => e.kind).join() === "order,items,bill"
     && feed1.events[0].tableName === "T1" && feed1.events[0].items === 2 && feed1.events[0].orderNo === Number(nextNo.n), JSON.stringify(feed1));
-  check("QR alert feed is per café (logged out -> 401)", (await call("GET", "/qr-activity")).status === 401);
+  check("QR alert feed: a device that never signed in gets nothing", (await call("GET", "/qr-activity")).data.ok === false);
+  const lockedFeed = (await call("GET", `/qr-activity?since=${feed0.seq}`, { cookie: sessions.device })).data;
+  check("QR alert feed: a locked screen (device cookie only) still gets the alerts", lockedFeed.ok === true && lockedFeed.events.map((e) => e.kind).join() === "order,items,bill", JSON.stringify(lockedFeed));
+  check("device cookie alone can't read orders -> 401", (await call("GET", "/orders", { cookie: sessions.device })).status === 401);
   check("bill request for unknown table -> 404", (await call("POST", `/public/tables/no-such-table/bill`)).status === 404);
 
   // A staff device that hasn't seen the guest's items yet saves the order: the items must survive.
