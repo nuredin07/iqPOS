@@ -1,5 +1,5 @@
 // "Move to…" picker: the real floor plan (or a list) with live table status. Tap a table to move the order there.
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type CSSProperties } from "react"
 import { ArrowRightLeft, List, Loader2, Map as MapIcon, X } from "lucide-react"
 import { openOrderOf, orderLabel, servedByOther, tableStatus, useMe, useStore, type Order } from "./store"
 import { loadFloor, type FloorData } from "./floor/api"
@@ -101,7 +101,7 @@ export function MovePicker({ order, mgr, onMove, onClose }: {
                   <button key={t.id} onClick={() => pick(t.id)} disabled={here || !!lockedBy}
                     className={`flex min-h-24 flex-col items-start justify-between rounded-2xl border-2 bg-white/[.04] p-4 text-left transition hover:bg-white/[.08] disabled:opacity-50 ${here ? "border-violet-400" : "border-white/10 hover:border-white/30"}`}>
                     <span className="flex w-full items-center justify-between"><b className="text-lg text-white">{t.name}</b><span className="text-xs text-violet-100/90">{t.seats} seats</span></span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${STATUS[st].color}30`, color: STATUS[st].soft }}>
+                    <span className="status-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${STATUS[st].color}30`, "--pill-soft": STATUS[st].soft, "--pill-ink": STATUS[st].color } as CSSProperties}>
                       <span className="size-2 rounded-full" style={{ background: STATUS[st].color }} />{here ? "Current table" : lockedBy ? `🔒 ${lockedBy}` : st === "Occupied" || st === "Bill requested" ? "Busy · merge" : STATUS[st].label}
                     </span>
                   </button>

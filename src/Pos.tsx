@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode, type CSSProperties } from "react"
 import { flushSync } from "react-dom"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
@@ -150,7 +150,7 @@ export default function Pos() {
             {takeaways.map(o => <option key={o.id} value={o.id}>Takeaway #{o.no}</option>)}
           </select>
           {status && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${STATUS[status].color}26`, color: STATUS[status].soft }}>
+            <span className="status-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: `${STATUS[status].color}26`, "--pill-soft": STATUS[status].soft, "--pill-ink": STATUS[status].color } as CSSProperties}>
               <span className="size-2 rounded-full" style={{ background: STATUS[status].color }} />{STATUS[status].label}
             </span>
           )}

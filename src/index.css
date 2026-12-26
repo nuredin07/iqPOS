@@ -20,3 +20,139 @@ button, nav, label { user-select: none; -webkit-user-select: none; }
   #receipt { position: fixed; left: 0; top: 0; width: 80mm; }
   .print-area { position: absolute; left: 0; top: 0; width: 100%; }
 }
+
+/* ===== Light theme (generated): recolours the dark design when <html class="light"> ===== */
+html.light { color-scheme: light; }
+html.light body { background: #f3f0fa; }
+html.light input, html.light select, html.light textarea { color-scheme: light; }
+
+html.light [class*="bg-[#0"],
+html.light [class*="bg-[#1"] {
+  background-color: #ffffff;
+}
+html.light [class*="bg-[#0a0818]"],
+html.light [class*="bg-[#07060f]"] {
+  background-color: #faf8ff;
+}
+html.light [class*="from-[#1"] {
+  --tw-gradient-from: #ffffff;
+}
+html.light [class^="bg-black/20"],
+html.light [class*=" bg-black/20"],
+html.light [class^="bg-black/30"],
+html.light [class*=" bg-black/30"] {
+  background-color: rgba(91, 33, 182, 0.06);
+}
+html.light [class^="bg-black/55"],
+html.light [class*=" bg-black/55"],
+html.light [class^="bg-black/60"],
+html.light [class*=" bg-black/60"],
+html.light [class^="bg-black/65"],
+html.light [class*=" bg-black/65"] {
+  background-color: rgba(30, 19, 56, 0.35);
+}
+html.light [class^="bg-white/"],
+html.light [class*=" bg-white/"] {
+  background-color: rgba(91, 33, 182, 0.06);
+}
+html.light [class*="hover:bg-white/"]:hover,
+html.light .group:hover [class*="group-hover:bg-white/"] {
+  background-color: rgba(91, 33, 182, 0.11);
+}
+html.light [class^="bg-rose-950/"],
+html.light [class*=" bg-rose-950/"] {
+  background-color: #fff1f2;
+}
+html.light [class^="bg-amber-950/"],
+html.light [class*=" bg-amber-950/"] {
+  background-color: #fffbeb;
+}
+html.light [class^="border-white/"],
+html.light [class*=" border-white/"],
+html.light [class*="hover:border-white/"]:hover {
+  border-color: rgba(76, 29, 149, 0.15);
+}
+html.light [class*="divide-white/"] > * + * { border-color: rgba(76, 29, 149, 0.12); }
+html.light [class^="border-violet-300/"],
+html.light [class*=" border-violet-300/"],
+html.light [class^="border-violet-400/"],
+html.light [class*=" border-violet-400/"] {
+  border-color: rgba(109, 40, 217, 0.35);
+}
+html.light [class^="text-white"],
+html.light [class*=" text-white"],
+html.light [class^="text-violet-50"],
+html.light [class*=" text-violet-50"],
+html.light [class^="text-violet-100"],
+html.light [class*=" text-violet-100"] {
+  color: #1e1338;
+}
+html.light [class^="text-violet-200"],
+html.light [class*=" text-violet-200"] {
+  color: #5b4d84;
+}
+html.light [class^="text-violet-300"],
+html.light [class*=" text-violet-300"],
+html.light [class^="text-violet-400"],
+html.light [class*=" text-violet-400"],
+html.light [class^="text-fuchsia-100"],
+html.light [class*=" text-fuchsia-100"],
+html.light [class^="text-fuchsia-200"],
+html.light [class*=" text-fuchsia-200"],
+html.light [class^="text-fuchsia-300"],
+html.light [class*=" text-fuchsia-300"] {
+  color: #6d28d9;
+}
+html.light [class^="text-sky-100"],
+html.light [class*=" text-sky-100"],
+html.light [class^="text-sky-200"],
+html.light [class*=" text-sky-200"],
+html.light [class^="text-sky-300"],
+html.light [class*=" text-sky-300"],
+html.light [class^="text-sky-400"],
+html.light [class*=" text-sky-400"] {
+  color: #0369a1;
+}
+html.light [class^="text-rose-50"],
+html.light [class*=" text-rose-50"],
+html.light [class^="text-rose-100"],
+html.light [class*=" text-rose-100"],
+html.light [class^="text-rose-200"],
+html.light [class*=" text-rose-200"],
+html.light [class^="text-rose-300"],
+html.light [class*=" text-rose-300"] {
+  color: #be123c;
+}
+html.light [class^="text-amber-100"],
+html.light [class*=" text-amber-100"],
+html.light [class^="text-amber-200"],
+html.light [class*=" text-amber-200"],
+html.light [class^="text-amber-300"],
+html.light [class*=" text-amber-300"],
+html.light [class^="text-amber-400"],
+html.light [class*=" text-amber-400"] {
+  color: #92400e;
+}
+html.light [class*="hover:text-white"]:hover,
+html.light [class*="hover:text-violet-100"]:hover {
+  color: #1e1338;
+}
+html.light .group:hover [class*="group-hover:text-white"] { color: #1e1338; }
+html.light [class*="placeholder:text-violet-200"]::placeholder { color: #8b7fb0; }
+html.light [class*="text-violet-50"] ::placeholder { color: #8b7fb0; }
+html.light :is([class*="from-violet-"], [class*="from-sky-"], [class*="from-fuchsia-"], [class*="from-indigo-"], [class*="from-rose-"], [class*="from-amber-"], [class*="from-cyan-"], [class*="bg-fuchsia-5"], [class*="bg-fuchsia-6"], [class*="bg-violet-6"], [class*="bg-violet-7"], [class*="bg-rose-6"], [class*="bg-amber-6"], [class*="bg-sky-5"], [class*="bg-stone-9"]):is([class*="text-white"], [class*="text-violet-50"]) { color: #ffffff; }
+html.light :is([class*="from-violet-"], [class*="from-sky-"], [class*="from-fuchsia-"], [class*="from-indigo-"], [class*="from-rose-"], [class*="from-amber-"], [class*="from-cyan-"], [class*="bg-fuchsia-5"], [class*="bg-fuchsia-6"], [class*="bg-violet-6"], [class*="bg-violet-7"], [class*="bg-rose-6"], [class*="bg-amber-6"], [class*="bg-sky-5"], [class*="bg-stone-9"]) :is([class^="text-white"], [class*=" text-white"], [class^="text-violet-100"], [class*=" text-violet-100"], [class^="text-violet-50"], [class*=" text-violet-50"]) { color: #ffffff; }
+/* ===== end light theme ===== */
+
+/* Hand-written theme tweaks (kept outside the generated block) */
+html.dark body { background: #110e1f; }
+html.light nav { background-image: radial-gradient(120% 50% at 0% 0%, rgba(139,92,246,.10), transparent 60%); }
+@media (min-width: 768px) {
+  html.light .brand-head { background-image: radial-gradient(90% 120% at 100% 0%, rgba(59,130,246,.14), transparent 60%), linear-gradient(135deg, #ede6fd, #f8f5ff); }
+}
+html.light .brand-head img { --tw-ring-color: #ffffff; }
+/* See-through gradient buttons (e.g. Lock) are pale in light mode: use dark violet text */
+html.light :is([class*=" from-violet-500/"], [class*=" from-violet-600/"], [class*=" from-fuchsia-500/"], [class*=" from-sky-500/"])[class*="text-white"] { color: #5b21b6; }
+/* Status pills: tinted background, readable ink in both themes */
+.status-pill { color: var(--pill-soft); }
+html.light .status-pill { color: var(--pill-ink); }

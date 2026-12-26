@@ -30,6 +30,7 @@ import Login from "./Login"
 import Tables from "./Tables"
 import Pos from "./Pos"
 import QrAlerts, { SoundToggle } from "./QrAlerts"
+import ThemeToggle from "./ThemeToggle"
 import { takeAfterLogin } from "./afterLogin"
 // Less-used screens load on first visit, so the POS starts faster on tablets.
 const Menu = lazy(() => import("./Menu"))
@@ -236,7 +237,7 @@ function Shell() {
     <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] text-stone-900 md:flex-row">
       <nav className="relative flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#0d0a1f] bg-[radial-gradient(120%_50%_at_0%_0%,rgba(139,92,246,.22),transparent_60%),radial-gradient(100%_40%_at_100%_100%,rgba(217,70,239,.12),transparent_60%)] p-2 text-violet-100 md:w-64 md:flex-col md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r md:p-3 lg:w-72">
         {/* Brand header */}
-        <div className="relative flex shrink-0 items-center gap-4 overflow-hidden px-1 md:-mx-3 md:-mt-3 md:mb-4 md:border-b md:border-white/10 md:bg-[radial-gradient(90%_120%_at_100%_0%,rgba(59,130,246,.25),transparent_60%),linear-gradient(135deg,#1c1240,#0d0a1f)] md:px-5 md:py-5">
+        <div className="brand-head relative flex shrink-0 items-center gap-4 overflow-hidden px-1 md:-mx-3 md:-mt-3 md:mb-4 md:border-b md:border-white/10 md:bg-[radial-gradient(90%_120%_at_100%_0%,rgba(59,130,246,.25),transparent_60%),linear-gradient(135deg,#1c1240,#0d0a1f)] md:px-5 md:py-5">
           <div className="shrink-0 rounded-full bg-gradient-to-br from-sky-400 via-violet-500 to-fuchsia-500 p-[3px] shadow-[0_0_28px_-4px_rgba(139,92,246,.95)]">
             <img src="/iqpos-mark.png" alt="iqPOS" className="size-10 rounded-full ring-2 ring-[#0d0a1f] md:size-[72px]" />
           </div>
@@ -295,6 +296,7 @@ function Shell() {
               <div className="truncate text-sm font-semibold text-white">{me.name}</div>
               <div className="text-xs capitalize text-violet-200/80">{me.role}</div>
             </div>
+            <ThemeToggle />
             <SoundToggle />
             <button
               onClick={logout}

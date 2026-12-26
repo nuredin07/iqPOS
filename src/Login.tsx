@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import ThemeToggle from "./ThemeToggle";
 import { Delete, Server, KeyRound } from "lucide-react";
 import { cafeName, login, loginError } from "./store";
 import { clearConnection, getConnection, saveConnection } from "./connection";
@@ -75,7 +76,8 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="relative flex min-h-screen items-center justify-center p-4">
+      <ThemeToggle className="absolute right-4 top-4" />
       <div className="pop w-full max-w-xs space-y-5 rounded-3xl border border-white/10 bg-[#110e24]/80 p-6 text-center shadow-[0_0_80px_-20px_rgba(139,92,246,.6)] backdrop-blur-xl">
         <div className="space-y-4">
           {/* A small planet with one moon in orbit */}
